@@ -1,0 +1,31 @@
+import type { EntryRow } from '@/data/types'
+
+export const MODULE = 'hazard'
+export const ENTITY = '危险'
+export const NAME = '危险辨识'
+export const OPERATION_TERM = "危险确认"
+export const FIELDS = ["危险编号", "危险类型", "危险等级", "防护要求", "负责人", "附注"]
+export const REQUIRED_FIELDS = ["危险编号", "危险类型", "危险等级"]
+export const STATUS_ORDER = ["草稿", "待确认", "已确认", "已撤回"]
+export const ACTION_RULES: Record<string, string> = {"危险确认": "已确认", "提交确认": "待确认", "撤回记录": "已撤回"}
+
+export function validate(values: Record<string, string>): string[] {
+  return REQUIRED_FIELDS.filter((field) => !values[field]?.trim())
+}
+
+export function actionTarget(action: string): string | undefined {
+  return ACTION_RULES[action]
+}
+
+export function domainSnapshot(rows: EntryRow[]) {
+  return {
+    module: MODULE,
+    entity: ENTITY,
+    artifact: `${ENTITY}状态记录`,
+    count: rows.length,
+    abnormal: rows.filter((row) => row.abnormal).length,
+    byStatus: Object.fromEntries(
+      STATUS_ORDER.map((status) => [status, rows.filter((row) => row.status === status).length]),
+    ),
+  }
+}

@@ -1,0 +1,3 @@
+export interface CrossCheck{module:string;field:string;condition:(v:string,all:Record<string,unknown>[])=>{ok:boolean;message:string}}
+export function runCrossChecks(checks:CrossCheck[],getAll:(m:string)=>Record<string,unknown>[]):{ok:boolean;errors:string[]}{const e:string[]=[];for(const c of checks){for(const r of getAll(c.module)){const v=r[c.field]as string;if(v){const x=c.condition(v,getAll(c.module));if(!x.ok)e.push(x.message)}}}return{ok:e.length===0,errors:e}}
+export function checkCapacity(cur:number,max:number,entity:string):{ok:boolean;message:string}{return cur>=max?{ok:false,message:`${entity}已满(${max})`}:{ok:true,message:''}}
