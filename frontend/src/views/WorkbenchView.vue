@@ -6,6 +6,14 @@
         <p class="page-desc">{{ meta.desc }}</p>
       </div>
       <div class="page-actions">
+        <RouterLink
+          v-if="meta.key === 'team'"
+          class="btn primary big-touch"
+          data-testid="open-handover"
+          to="/team/handover"
+        >
+          班组在途交接
+        </RouterLink>
         <button class="btn primary" data-testid="open-create" type="button" @click="openCreate">
           登记{{ meta.entity }}
         </button>
@@ -27,6 +35,9 @@
         {{ item.status }}：{{ item.count }}
       </span>
     </p>
+
+    <!-- 通讯记录：从交班卡跳入时预填呼叫号，直接接续办理并回写交班待办 -->
+    <CommHandoverPanel v-if="meta.key === 'comm' && prefillCall" :key="prefillCall" />
 
     <form class="filter-bar" @submit.prevent="reload">
       <label v-for="field in filterFields" :key="field" class="filter-item">
@@ -95,6 +106,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 
 import {
   createEntry,
@@ -104,13 +116,19 @@ import {
   runAction as applyAction,
 } from '@/api/local-service'
 import type { EntryRow } from '@/data/types'
+import CommHandoverPanel from '@/views/CommHandoverPanel.vue'
 
 const props = defineProps<{ moduleKey: string }>()
+const route = useRoute()
 const meta = moduleMeta(props.moduleKey)
+// 从在途交接视图点卡片过来：按原呼叫号预填通讯记录筛选，只定位该笔呼叫。
+const prefillCall = meta.key === 'comm' ? String(route.query.call ?? '') : ''
 const rows = ref<EntryRow[]>([])
 const total = ref(0)
 const errorMessage = ref('')
-const filters = ref<Record<string, string>>({})
+const filters = ref<Record<string, string>>(
+  prefillCall ? { 通讯编号: prefillCall } : {},
+)
 const filterFields = meta.fields.slice(0, 3)
 const showCreate = ref(false)
 const creating = ref(false)
@@ -131,7 +149,7 @@ const statusSummary = computed(() =>
 )
 
 function resetFilters() {
-  filters.value = {}
+  filters.value = prefillCall ? { 通讯编号: prefillCall } : {}
   void reload()
 }
 
